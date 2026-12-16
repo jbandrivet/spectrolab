@@ -57,6 +57,7 @@ class Resultat:
     ordres: list = field(default_factory=list)  # échelle : [(m, λ, flux)]
     points_etalon: list = field(default_factory=list)   # (x, λ, nom, écart)
     v_helio: Optional[float] = None
+    helio_appliquee: bool = False               # λ déjà ramenées au Soleil
     fichiers: list = field(default_factory=list)
 
 
@@ -480,7 +481,12 @@ def enregistrer(res: Resultat, dossier: str) -> List[str]:
     h["DATE-OBS"] = res.date or res.entete.get("DATE-OBS", "")
     h["EXPTIME"] = (float(res.expo_s), "pose totale (s)")
     h["NFRAMES"] = res.n_poses
-    if res.v_helio is not None:
+    if res.helio_appliquee:
+        h["VHELIOAP"] = (True, "correction heliocentrique appliquee")
+        if res.v_helio is not None:
+            h["VHELIO"] = (round(res.v_helio, 3), "correction heliocentrique km/s (appliquee)")
+            h["BSS_VHEL"] = (round(res.v_helio, 3), "correction heliocentrique appliquee km/s")
+    elif res.v_helio is not None:
         h["VHELIO"] = (round(res.v_helio, 3), "correction heliocentrique km/s (non appliquee)")
     h["HISTORY"] = ascii_fits("SpectroLab : " + res.etalon)
     fits.PrimaryHDU(fl, h).writeto(base + ".fits", overwrite=True)
@@ -502,6 +508,36 @@ def lire_spectre(chemin: str):
             return lam, d, str(hd.get("OBJNAME", hd.get("OBJECT", os.path.basename(chemin))))
     a = np.loadtxt(chemin, comments="#", usecols=(0, 1))
     return a[:, 0], a[:, 1], os.path.basename(chemin)
+
+
+def vitesse_fichier(chemin: str) -> tuple:
+    """(correction héliocentrique en km/s à appliquer ou None, déjà appliquée ?) d'après l'en-tête FITS.
+
+    SpectroLab écrit VHELIO (non appliquée) ou VHELIOAP = T ; les spectres au format BeSS
+    portent BSS_VHEL, la correction déjà appliquée (0 si aucune).
+    """
+    if not chemin.lower().endswith((".fits", ".fit", ".fts")):
+        return None, False
+    try:
+        hd = fits.getheader(chemin)
+    except OSError:
+        return None, False
+    if hd.get("VHELIOAP") or float(hd.get("BSS_VHEL", 0) or 0) != 0:
+        return None, True
+    v = hd.get("VHELIO")
+    if v is not None:
+        return float(v), False
+    if all(k in hd for k in ("RA", "DEC", "SITELAT", "SITELONG", "DATE-OBS")):
+        return v_heliocentrique(dict(hd)), False
+    return None, False
+
+
+C_KMS = 299792.458
+
+
+def ramener_au_soleil(lam: np.ndarray, v_kms: float) -> np.ndarray:
+    """Longueurs d'onde corrigées du mouvement de la Terre : λ (1 + v/c)."""
+    return np.asarray(lam, float) * (1.0 + v_kms / C_KMS)
 
 
 # ----------------------------------------------------------------------------- combinaison

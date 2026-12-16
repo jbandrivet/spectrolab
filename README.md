@@ -53,6 +53,11 @@ Trois façons d'assembler :
 - **Moyenne pondérée** : même domaine (plusieurs nuits, plusieurs séries) ;
 - **Somme** : flux additionnés, seulement sur la partie commune.
 Les spectres sont mis au niveau du premier avant d'être assemblés (facteur affiché dans la case).
+Avec « Corriger du mouvement de la Terre » (coché d'office), chaque spectre est d'abord corrigé
+de la vitesse de la Terre (correction héliocentrique, affichée dans la case) : les raies de nuits
+différentes tombent au même endroit. Il faut la position de l'objet, le lieu et la date dans l'en-tête ;
+un spectre déjà corrigé (VHELIOAP, ou BSS_VHEL non nul) n'est pas corrigé deux fois.
+Le spectre combiné est enregistré avec VHELIOAP = T.
 COMBINER ajoute le résultat à la liste et l'enregistre.
 
 ## Ce que fait le traitement

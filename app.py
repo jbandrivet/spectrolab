@@ -667,25 +667,34 @@ class Fenetre(QMainWindow):
             boite.setLineWidth(2)
             bl = QGridLayout(boite)
             bl.setContentsMargins(4, 4, 4, 4)
-            bande = QLabel(f"  {nom}")
-            bande.setStyleSheet(f"background: {coul}; color: #FFFFFF; font-weight: bold; padding: 2px;")
+            # ligne 1 : bande de couleur (nom, facteur, vitesse) et coche ; ligne 2 : spectre, poids, fichier
+            bande = QWidget()
+            bande.setStyleSheet(f"background: {coul}; color: #FFFFFF; font-weight: bold;")
+            bdl = QHBoxLayout(bande)
+            bdl.setContentsMargins(6, 2, 6, 2)
+            bdl.addWidget(QLabel(nom))
+            bdl.addStretch(1)
+            echelle = QLabel("")
+            bdl.addWidget(echelle)
             actif = QCheckBox()
             actif.setChecked(True)
+            actif.setToolTip("Décocher pour laisser ce spectre de côté")
             bl.addWidget(bande, 0, 0, 1, 3)
             bl.addWidget(actif, 0, 3)
             choix = QComboBox()
-            choix.setMinimumWidth(200)
-            bl.addWidget(choix, 1, 0, 1, 3)
-            b = QPushButton("Fichier…")
-            bl.addWidget(b, 1, 3)
-            bl.addWidget(QLabel("Poids"), 2, 0)
+            choix.setMinimumWidth(150)
+            bl.addWidget(choix, 1, 0)
             poids = QDoubleSpinBox()
             poids.setRange(0, 10)
             poids.setSingleStep(0.1)
             poids.setValue(1.0)
-            bl.addWidget(poids, 2, 1)
-            echelle = QLabel("")
-            bl.addWidget(echelle, 2, 2, 1, 2)
+            poids.setPrefix("poids ")
+            poids.setMinimumWidth(150)
+            poids.setToolTip("Poids du spectre : combien il compte dans le résultat")
+            bl.addWidget(poids, 1, 1)
+            b = QPushButton("Fichier…")
+            bl.addWidget(b, 1, 2, 1, 2)
+            bl.setColumnStretch(0, 1)
             case = {"couleur": coul, "choix": choix, "poids": poids, "actif": actif, "echelle": echelle}
             choix.currentIndexChanged.connect(self._apercu_combi)
             poids.valueChanged.connect(self._apercu_combi)
@@ -699,12 +708,18 @@ class Fenetre(QMainWindow):
             self.c_combi.addItem(t, k)
         self.c_combi.currentIndexChanged.connect(self._apercu_combi)
         gl.addWidget(self.c_combi)
+        self.k_helio = QCheckBox("Corriger du mouvement de la Terre")
+        self.k_helio.setToolTip("Correction héliocentrique appliquée à chaque spectre avant de combiner :\n"
+                                "les raies de nuits différentes tombent au même endroit.")
+        self.k_helio.setChecked(True)
+        self.k_helio.toggled.connect(self._apercu_combi)
+        gl.addWidget(self.k_helio)
         self.b_combiner = QPushButton("COMBINER")
         self.b_combiner.setObjectName("BoutonGo")
         self.b_combiner.clicked.connect(self.combiner)
         gl.addWidget(self.b_combiner)
         gl.addStretch(1)
-        gauche.setMaximumWidth(380)
+        gauche.setMaximumWidth(450)
         lay.addWidget(gauche)
         droite = QWidget()
         dl = QVBoxLayout(droite)
@@ -758,30 +773,42 @@ class Fenetre(QMainWindow):
             out.append((c, r))
         return out
 
+    def _lam_combi(self, r) -> tuple:
+        """λ à combiner et texte de la case : corrigées du mouvement de la Terre si demandé."""
+        if not self.k_helio.isChecked():
+            return r.lam, ""
+        if r.helio_appliquee:
+            return r.lam, "déjà corrigé"
+        if r.v_helio is None:
+            return r.lam, "vitesse inconnue"
+        return P.ramener_au_soleil(r.lam, r.v_helio), f"{r.v_helio:+.1f} km/s"
+
     def _apercu_combi(self) -> None:
         self.p_combi.clear()
-        entrees = self._entrees_combi()
-        for c, r in entrees:
-            self.p_combi.plot(r.lam, r.flux, pen=pg.mkPen(c["couleur"], width=1), connect="finite")
+        entrees = [(c, r, *self._lam_combi(r)) for c, r in self._entrees_combi()]
+        for c, r, lam, _ in entrees:
+            self.p_combi.plot(lam, r.flux, pen=pg.mkPen(c["couleur"], width=1), connect="finite")
         self._combi_resultat = None
         if len(entrees) < 2:
             self.bande_combi.img.clear()
             if entrees:
-                self._cadrer_combi(entrees[0][1].lam, entrees[0][1].flux)
+                c, r, lam, t = entrees[0]
+                c["echelle"].setText(t)
+                self._cadrer_combi(lam, r.flux)
             return
         try:
-            g, fl, k = P.combiner([(r.lam, r.flux, c["poids"].value()) for c, r in entrees],
+            g, fl, k = P.combiner([(lam, r.flux, c["poids"].value()) for c, r, lam, _ in entrees],
                                   self.c_combi.currentData())
         except ValueError as e:
             self.etat.setText(str(e))
             return
-        actifs = [(c, r) for c, r in entrees if c["poids"].value() > 0]
-        for (c, r), kk in zip(actifs, k):
-            c["echelle"].setText(f"× {kk:.3g}")
+        actifs = [e for e in entrees if e[0]["poids"].value() > 0]
+        for (c, r, lam, t), kk in zip(actifs, k):
+            c["echelle"].setText(f"× {kk:.3g}" + (f" · {t}" if t else ""))
         # les entrées sont redessinées au niveau commun, le résultat en noir par-dessus
         self.p_combi.clear()
-        for (c, r), kk in zip(actifs, k):
-            self.p_combi.plot(r.lam, r.flux * kk, pen=pg.mkPen(c["couleur"], width=1), connect="finite")
+        for (c, r, lam, _), kk in zip(actifs, k):
+            self.p_combi.plot(lam, r.flux * kk, pen=pg.mkPen(c["couleur"], width=1), connect="finite")
         self.p_combi.plot(g, fl, pen=pg.mkPen("#000000", width=1.5), connect="finite")
         self.bande_combi.montrer(g, fl)
         self._cadrer_combi(g, fl)
@@ -801,13 +828,23 @@ class Fenetre(QMainWindow):
             QMessageBox.information(self, "SpectroLab", "Mettre au moins deux spectres dans les cases.")
             return
         g, fl, actifs = self._combi_resultat
-        noms = " + ".join(r.objet for _, r in actifs)
+        noms = " + ".join(r.objet for _, r, _, _ in actifs)
         fl = fl / np.nanpercentile(fl, 99)
         premier = actifs[0][1]
+        texte = f"{self.c_combi.currentText().split(' (')[0]} de {len(actifs)} spectres : {noms}"
+        sans = [r.objet for _, r, _, t in actifs if t == "vitesse inconnue"]
+        corrige = self.k_helio.isChecked() and not sans
+        if self.k_helio.isChecked():
+            texte += " · corrigés du mouvement de la Terre" if not sans else \
+                f" · pas de correction héliocentrique pour {', '.join(sans)} (position ou lieu absents)"
         r = P.Resultat(objet=f"Combiné {noms}", mode="combine", lam=g, flux=fl,
-                       n_poses=sum(x.n_poses for _, x in actifs), expo_s=sum(x.expo_s for _, x in actifs),
-                       date=premier.date, entete=dict(premier.entete),
-                       etalon=f"{self.c_combi.currentText().split(' (')[0]} de {len(actifs)} spectres : {noms}")
+                       n_poses=sum(x.n_poses for _, x, _, _ in actifs),
+                       expo_s=sum(x.expo_s for _, x, _, _ in actifs),
+                       date=premier.date, entete=dict(premier.entete), etalon=texte,
+                       helio_appliquee=corrige)
+        if sans:
+            QMessageBox.warning(self, "SpectroLab", "Correction héliocentrique impossible pour : "
+                                + ", ".join(sans) + "\n(il manque la position de l'objet ou le lieu dans l'en-tête).")
         self.resultats.append(r)
         self._liste_resultats()
         try:
@@ -1136,7 +1173,10 @@ class Fenetre(QMainWindow):
             self.plot.setXRange(float(np.nanmin(lam[ok])), float(np.nanmax(lam[ok])), padding=0.01)
             self.plot.setYRange(min(0.0, float(lo)), float(hi) * 1.08, padding=0)
         self.l_obj.setText(f"{r.objet}  —  {r.date.replace('T', ' ')[:16]}")
-        vh = f" · correction héliocentrique {r.v_helio:+.2f} km/s (non appliquée)" if r.v_helio is not None else ""
+        if r.helio_appliquee:
+            vh = " · corrigé du mouvement de la Terre"
+        else:
+            vh = f" · correction héliocentrique {r.v_helio:+.2f} km/s (non appliquée)" if r.v_helio is not None else ""
         self.l_info.setText(f"{r.n_poses} poses, {r.expo_s:g} s en tout · {np.nanmin(r.lam):.0f}–{np.nanmax(r.lam):.0f} Å, "
                             f"pas {np.nanmedian(np.diff(r.lam)):.3f} Å · {r.etalon}{vh}")
         self._dessiner_raies()
@@ -1236,8 +1276,9 @@ class Fenetre(QMainWindow):
     def _ajouter_spectre_fichier(self, f: str, montrer: bool) -> None:
         lam, fl, nom = P.lire_spectre(f)
         fl = fl / np.nanpercentile(fl, 99)
+        v, deja = P.vitesse_fichier(f)
         r = P.Resultat(objet=nom, mode="fichier", lam=lam, flux=fl, n_poses=0, expo_s=0, date="", entete={},
-                       etalon=os.path.basename(f))
+                       etalon=os.path.basename(f), v_helio=v, helio_appliquee=deja)
         self.resultats.append(r)
         self._liste_resultats()
         if montrer:
