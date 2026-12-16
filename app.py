@@ -10,7 +10,7 @@ import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QObject, QSize, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QImage, QPainter, QPixmap
-from PyQt6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
+from PyQt6.QtWidgets import (QAbstractItemView, QSizePolicy, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                              QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout, QGroupBox,
                              QHBoxLayout, QHeaderView, QLabel, QListWidget, QListWidgetItem, QMainWindow,
                              QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QSplitter,
@@ -471,6 +471,8 @@ class Fenetre(QMainWindow):
         gl.addWidget(QLabel("<b>Spectres obtenus</b>"))
         self.l_res = QListWidget()
         self.l_res.setSpacing(2)
+        self.l_res.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.l_res.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.l_res.currentRowChanged.connect(self.montrer_resultat)
         gl.addWidget(self.l_res, 1)
         gauche.setMinimumWidth(240)
@@ -542,6 +544,8 @@ class Fenetre(QMainWindow):
         lay = QVBoxLayout(w)
         haut = QHBoxLayout()
         self.l_obj = QLabel("Aucun spectre")
+        self.l_obj.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.l_obj.setMinimumWidth(200)
         self.l_obj.setObjectName("grand")
         haut.addWidget(self.l_obj, 1)
         self.k_norm = QCheckBox("Normaliser au continu")
@@ -682,14 +686,14 @@ class Fenetre(QMainWindow):
             bl.addWidget(bande, 0, 0, 1, 3)
             bl.addWidget(actif, 0, 3)
             choix = QComboBox()
-            choix.setMinimumWidth(150)
+            choix.setMinimumWidth(190)
             bl.addWidget(choix, 1, 0)
             poids = QDoubleSpinBox()
             poids.setRange(0, 10)
             poids.setSingleStep(0.1)
             poids.setValue(1.0)
             poids.setPrefix("poids ")
-            poids.setMinimumWidth(150)
+            poids.setMinimumWidth(125)
             poids.setToolTip("Poids du spectre : combien il compte dans le résultat")
             bl.addWidget(poids, 1, 1)
             b = QPushButton("Fichier…")
@@ -719,7 +723,7 @@ class Fenetre(QMainWindow):
         self.b_combiner.clicked.connect(self.combiner)
         gl.addWidget(self.b_combiner)
         gl.addStretch(1)
-        gauche.setMaximumWidth(450)
+        gauche.setMaximumWidth(480)
         lay.addWidget(gauche)
         droite = QWidget()
         dl = QVBoxLayout(droite)
@@ -818,7 +822,7 @@ class Fenetre(QMainWindow):
         ok = np.isfinite(fl)
         if not ok.any():
             return
-        lo, hi = np.nanpercentile(fl, [0.2, 99.8])
+        lo, hi = np.nanpercentile(fl, [1, 99])
         self.p_combi.setXRange(float(np.nanmin(lam[ok])), float(np.nanmax(lam[ok])), padding=0.01)
         self.p_combi.setYRange(min(0.0, float(lo)), float(hi) * 1.15, padding=0)
 
@@ -1173,8 +1177,9 @@ class Fenetre(QMainWindow):
             self.plot.setXRange(float(np.nanmin(lam[ok])), float(np.nanmax(lam[ok])), padding=0.01)
             self.plot.setYRange(min(0.0, float(lo)), float(hi) * 1.08, padding=0)
         self.l_obj.setText(f"{r.objet}  —  {r.date.replace('T', ' ')[:16]}")
+        self.l_obj.setToolTip(r.objet)
         if r.helio_appliquee:
-            vh = " · corrigé du mouvement de la Terre"
+            vh = "" if "mouvement de la Terre" in r.etalon else " · corrigé du mouvement de la Terre"
         else:
             vh = f" · correction héliocentrique {r.v_helio:+.2f} km/s (non appliquée)" if r.v_helio is not None else ""
         self.l_info.setText(f"{r.n_poses} poses, {r.expo_s:g} s en tout · {np.nanmin(r.lam):.0f}–{np.nanmax(r.lam):.0f} Å, "
