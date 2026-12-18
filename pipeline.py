@@ -166,10 +166,10 @@ class Chaine:
         plats = [p for p in self.poses.get(F.PLAT, []) if p.utilise]
         if plats:
             t = float(np.median([p.pose_s for p in plats]))
-            self.journal(f"Plat maître : médiane de {len(plats)} poses")
+            self.journal(f"Flat maître : médiane de {len(plats)} poses")
             self.plat = F.empiler([p.chemin for p in plats], "mediane", soustraire=self._noir_pour(t),
-                                  progres=lambda i, n: self.progres("plats", 0.14 + 0.06 * i / n))
-            self.maitres["Plat maître"] = self.plat
+                                  progres=lambda i, n: self.progres("flats", 0.14 + 0.06 * i / n))
+            self.maitres["Flat maître"] = self.plat
         lampes = [p for p in self.poses.get(F.LAMPE, []) if p.utilise]
         if lampes:
             t = float(np.median([p.pose_s for p in lampes]))
@@ -210,14 +210,14 @@ class Chaine:
     # -------------------------------------------------------------- échelle
     def _echelle(self) -> List[Resultat]:
         if self.plat is None:
-            raise RuntimeError("Il faut des poses de tungstène (plats) pour tracer les ordres.")
+            raise RuntimeError("Il faut des poses de tungstène (flats) pour tracer les ordres.")
         if self.lampe is None:
             raise RuntimeError("Il faut des poses de lampe ThAr pour l'étalonnage.")
         self.progres("tracé des ordres", 0.30)
         self.ordres = E.tracer_ordres(self.plat)
-        self.journal(f"{len(self.ordres)} ordres suivis sur le plat")
+        self.journal(f"{len(self.ordres)} ordres suivis sur le flat")
         if len(self.ordres) < 3:
-            raise RuntimeError("trop peu d'ordres sur le plat")
+            raise RuntimeError("trop peu d'ordres sur le flat")
         plat_x = E.extraire(self.plat, self.ordres)
         lampe_x = E.extraire(self.lampe, self.ordres)
         raies = [E.raies_lampe(s) for s in lampe_x]

@@ -39,7 +39,7 @@ dans `.version_precedente/`. Les réglages ne sont pas touchés.
 
 1. **Ouvrir un dossier…** : le dossier d'une nuit, avec toutes les poses en FITS.
    Les poses sont rangées toutes seules dans les tuiles de couleur :
-   OFFSETS, NOIRS, PLATS (tungstène), LAMPES (néon, ThAr), OBJETS.
+   OFFSETS, NOIRS, FLATS (tungstène), LAMPES (néon, ThAr), OBJETS.
    Le rangement lit l'en-tête, le nom du fichier, puis l'image elle-même :
    une pose notée « Flat » qui montre des raies va avec les lampes.
 2. Cliquer sur une tuile pour voir ses poses. Décocher celles qui sont ratées, ou les
@@ -74,7 +74,7 @@ COMBINER ajoute le résultat à la liste et l'enregistre.
 ## Ce que fait le traitement
 
 Commun : offset maître (médiane), noir maître (médiane, ramené au temps de pose),
-plat et lampe maîtres, empilement des objets avec rejet des rayons cosmiques.
+flat et lampe maîtres, empilement des objets avec rejet des rayons cosmiques.
 
 **Fente longue**
 - trace de l'étoile suivie le long du spectre, poses alignées entre elles ;

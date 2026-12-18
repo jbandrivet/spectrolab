@@ -20,7 +20,7 @@ CATEGORIES = [OFFSET, NOIR, PLAT, LAMPE, ETOILE]
 NOMS = {
     OFFSET: "Offsets",
     NOIR: "Noirs",
-    PLAT: "Plats (tungstène)",
+    PLAT: "Flats (tungstène)",
     LAMPE: "Lampes (néon, ThAr)",
     ETOILE: "Objets",
     IGNORE: "Ignorés",

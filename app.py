@@ -31,7 +31,7 @@ CONF = os.path.join(os.path.expanduser("~"), ".config", "spectrolab.json")
 TUILES = {
     F.OFFSET: ("#008080", "OFFSETS", "poses à 0 s : niveau de base de la caméra"),
     F.NOIR: ("#404040", "NOIRS", "poses dans le noir : courant d'obscurité"),
-    F.PLAT: ("#B08800", "PLATS", "lampe tungstène : défauts de pixels, ordres de l'échelle"),
+    F.PLAT: ("#B08800", "FLATS", "lampe tungstène : défauts de pixels, ordres de l'échelle"),
     F.LAMPE: ("#C04000", "LAMPES", "néon, argon, ThAr : étalonnage en longueur d'onde"),
     F.ETOILE: ("#000080", "OBJETS", "étoiles, nébuleuses : les spectres à traiter"),
 }
@@ -643,7 +643,7 @@ class Fenetre(QMainWindow):
     def _onglet_ordres(self) -> None:
         w = QWidget()
         lay = QVBoxLayout(w)
-        lay.addWidget(QLabel("Chaque ordre de l'échelle, divisé par le plat, avant raccord "
+        lay.addWidget(QLabel("Chaque ordre de l'échelle, divisé par le flat, avant raccord "
                              "(couleurs alternées pour voir les recouvrements)."))
         self.p_ordres = pg.PlotWidget()
         self.p_ordres.setLabel("bottom", "Longueur d'onde (Å)")
