@@ -7,6 +7,16 @@ Fait pour les spectrographes à fente (Star'Ex, LHIRES, Alpy, LISA…) et les sp
 
 ## Installer
 
+Sur Ubuntu 24.04 ou plus récent, Debian 13 ou plus récent : télécharger
+**[spectrolab_all.deb](https://github.com/jbandrivet/spectrolab/releases/latest/download/spectrolab_all.deb)**,
+puis, dans le dossier du téléchargement :
+
+    sudo apt install ./spectrolab_all.deb
+
+SpectroLab est alors dans le menu des applications.
+
+### Sans le .deb
+
 Il faut un PC sous Linux et Python 3 (essayé avec Python 3.14).
 
     git clone https://github.com/jbandrivet/spectrolab.git
@@ -21,7 +31,8 @@ Pour l'avoir dans le menu des applications : `./installer_lanceur.sh venv/bin/py
 
 SpectroLab regarde tout seul, au démarrage, s'il existe une version plus récente sur GitHub.
 Si oui, le bouton **Mise à jour** (en haut à droite) devient vert : un clic montre les nouveautés
-et installe. Dossier cloné avec git : `git pull` ; dossier copié : l'ancienne version est gardée
+et installe. Installé par le .deb : le nouveau .deb est téléchargé et installé (mot de passe
+demandé). Dossier cloné avec git : `git pull` ; dossier copié : l'ancienne version est gardée
 dans `.version_precedente/`. Les réglages ne sont pas touchés.
 
 ## Utilisation
@@ -99,6 +110,15 @@ plat et lampe maîtres, empilement des objets avec rejet des rayons cosmiques.
 - `raies.py` : raies à repérer, couleur d'une longueur d'onde
 - `donnees/thar.dat`, `donnees/henear.dat` : listes de raies d'IRAF (iraf-community, linelists)
 - `mise_a_jour.py` : mise à jour depuis les versions publiées sur GitHub
+- `paquet/` : fabrication du .deb (programme en Rust)
+
+## Publier une version
+
+Changer `VERSION`, envoyer sur GitHub, puis fabriquer le .deb et le joindre à la version
+(sans lui, la mise à jour ne marche pas chez ceux qui ont installé le .deb) :
+
+    mkdir -p dist && rustc -O paquet/faire_deb.rs -o dist/faire_deb && dist/faire_deb
+    gh release create vX.Y.Z dist/*.deb --title "SpectroLab X.Y.Z" --notes "ce qui change"
 
 ## Licence
 

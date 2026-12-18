@@ -1,0 +1,9 @@
+# Ce que faire_deb.rs met dans le paquet de SpectroLab
+Paquet: spectrolab
+Icone: spectrolab.svg
+Fichiers: *.py VERSION spectrolab.svg donnees/henear.dat donnees/thar.dat
+Depends: python3 (>= 3.11), python3-pyqt6, python3-pyqtgraph, python3-numpy, python3-scipy, python3-astropy, qt6-svg-plugins | libqt6svg6, ca-certificates, curl, pkexec | policykit-1, polkitd | policykit-1
+Description: Traitement des spectres astronomiques
+ Des poses brutes de la nuit aux spectres étalonnés : offsets, noirs, plats,
+ lampes, extraction, étalonnage en longueur d'onde, combinaison. Pour les
+ spectrographes à fente (Star'Ex, LHIRES, Alpy, LISA) et échelle (eShel).

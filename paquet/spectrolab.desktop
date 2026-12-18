@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SpectroLab
+Comment=Traitement des spectres astronomiques : fente longue (Star'Ex…) et échelle (eShel)
+Exec=spectrolab
+Icon=spectrolab
+Terminal=false
+Categories=Education;Science;Astronomy;
+StartupWMClass=spectrolab

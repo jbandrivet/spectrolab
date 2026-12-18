@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>SpectroLab</vendor>
+  <icon_name>spectrolab</icon_name>
+
+  <!-- Mettre l'appli à jour depuis sa page GitHub : l'adresse est fixe et seul
+       un paquet spectrolab plus récent est accepté. Mot de passe demandé. -->
+  <action id="org.spectrolab.automaj">
+    <description>Update SpectroLab</description>
+    <description xml:lang="fr">Mettre à jour SpectroLab</description>
+    <message>Authentication is required to update SpectroLab</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour mettre à jour SpectroLab</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/spectrolab/auto-maj</annotate>
+  </action>
+</policyconfig>

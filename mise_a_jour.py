@@ -2,7 +2,8 @@
 
 Rien ici ne dépend de Qt : l'interface appelle ces fonctions depuis un fil d'exécution à part.
 
-Deux cas :
+Trois cas :
+  - appli installée par son .deb : téléchargement et installation du .deb de la version (pkexec) ;
   - dossier cloné avec git : « git pull » sur l'étiquette de la dernière version ;
   - dossier copié (zip) : téléchargement de l'archive de la version, contrôle (fichiers présents,
     Python qui se compile), ancienne version gardée dans .version_precedente/, puis remplacement
@@ -30,6 +31,9 @@ API_VERSION = "https://api.github.com/repos/" + DEPOT + "/releases/tags/{tag}"
 OBLIGATOIRES = ("main.py", "app.py", "pipeline.py", "mise_a_jour.py", "VERSION")
 DOSSIER_PRECEDENTE = ".version_precedente"
 AGENT = "SpectroLab-mise-a-jour"
+# Posé par le paquet .deb (paquet/faire_deb.rs), avec la commande qui installe le .deb suivant
+MARQUE_DEB = ".paquet_deb"
+COMMANDE_DEB = "/usr/libexec/spectrolab/auto-maj"
 
 
 class ErreurMaj(Exception):
@@ -57,6 +61,25 @@ def plus_recente(distante: str, locale: str) -> bool:
 
 def copie_git(dossier: Optional[Path] = None) -> bool:
     return (Path(dossier or dossier_appli()) / ".git").exists()
+
+
+def paquet_deb(dossier: Optional[Path] = None) -> bool:
+    """Appli installée par son .deb (dans /usr/share) : elle se met à jour par le .deb suivant."""
+    return (Path(dossier or dossier_appli()) / MARQUE_DEB).exists()
+
+
+def _installer_deb(version: str) -> None:
+    """Télécharge et installe le .deb de cette version (commande du paquet, mot de passe demandé par pkexec)."""
+    try:
+        r = subprocess.run(["pkexec", COMMANDE_DEB, version], capture_output=True, text=True, timeout=900)
+    except FileNotFoundError:
+        raise ErreurMaj("La commande pkexec manque sur cette machine.")
+    except subprocess.TimeoutExpired:
+        raise ErreurMaj("L'installation n'a pas répondu en 15 minutes.")
+    if r.returncode in (126, 127):
+        raise ErreurMaj("Mot de passe refusé ou demande annulée.")
+    if r.returncode != 0:
+        raise ErreurMaj(r.stderr.strip()[-400:] or "Installation impossible.")
 
 
 def _ouvrir(url: str, delai: float):
@@ -156,6 +179,9 @@ def installer(tag: str, progres: Optional[Callable[[int, int], None]] = None,
               dossier: Optional[Path] = None, delai: float = 30.0) -> str:
     """Installe la version tag. Renvoie un texte pour l'utilisateur ; lève ErreurMaj si rien n'a changé."""
     ici = Path(dossier or dossier_appli())
+    if paquet_deb(ici):
+        _installer_deb(tag.lstrip("vV"))
+        return f"SpectroLab {tag.lstrip('vV')} installé."
     if copie_git(ici):
         etat = subprocess.run(["git", "-C", str(ici), "status", "--porcelain", "--untracked-files=no"],
                               capture_output=True, text=True)
